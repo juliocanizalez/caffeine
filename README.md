@@ -1,5 +1,7 @@
 # caffeine
 
+![caffeine — a menu bar app in Rust that keeps macOS awake](assets/social-preview.png)
+
 [![CI](https://github.com/juliocanizalez/caffeine/actions/workflows/ci.yml/badge.svg)](https://github.com/juliocanizalez/caffeine/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/juliocanizalez/caffeine?color=orange)](https://github.com/juliocanizalez/caffeine/releases/latest)
 [![Homebrew Tap](https://img.shields.io/badge/homebrew-juliocanizalez%2Ftap-blue?logo=homebrew)](https://github.com/juliocanizalez/homebrew-tap)
@@ -158,11 +160,11 @@ A note on `"NoDisplaySleep"`: you'll find this string in forum posts suggesting 
 
 Measured on Apple M-series (arm64, debug build):
 
-| Operation | Avg latency |
-|---|---|
-| `idle_seconds()` via `CGEventSourceSecondsSinceLastEventType` | ~30 ns |
-| `jiggle()` via one `CGEventPost` call (null flags-changed) | ~4 us |
-| RSS growth over 500 jiggle calls | < 500 KB |
+| Operation                                                     | Avg latency |
+| ------------------------------------------------------------- | ----------- |
+| `idle_seconds()` via `CGEventSourceSecondsSinceLastEventType` | ~30 ns      |
+| `jiggle()` via one `CGEventPost` call (null flags-changed)    | ~4 us       |
+| RSS growth over 500 jiggle calls                              | < 500 KB    |
 
 Run `cargo test -- --nocapture` to reproduce these numbers on your machine.
 
