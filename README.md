@@ -48,13 +48,17 @@ caffeine 2h15m30s     # combined duration
 caffeine --no-display # keeps the system awake but lets the screen dim
 caffeine -k           # also keeps Teams/Slack status active (see below)
 caffeine -k 2h        # keep status active for 2 hours
+caffeine --claude     # Claude mode: stays awake, screen can turn off (see below)
+caffeine --claude 4h  # Claude mode for 4 hours
 ```
 
-When run from a terminal, caffeine detaches automatically and prints the PID:
+caffeine always detaches and prints the PID, whether you start it from a terminal or from a launcher such as Raycast:
 
 ```
 Caffeine started (PID 12345)
 ```
+
+Only one instance runs at a time. Starting caffeine again replaces the running one, and the new duration and flags apply.
 
 From another terminal, while caffeine is running:
 
@@ -64,7 +68,7 @@ caffeine status --json     # outputs status as JSON for scripting
 caffeine stop              # gracefully terminates the running instance
 ```
 
-The `status` output tells you which sleep mode is active, time remaining, and whether Keep Status Active is on. Stale PID files from unclean exits are detected and cleaned up automatically.
+The `status` output tells you which sleep mode is active, time remaining, and whether Claude mode or Keep Status Active is on. Stale PID files from unclean exits are detected and cleaned up automatically.
 
 ### Shell completions
 
@@ -90,6 +94,7 @@ The menu bar icon is a minimal coffee cup (filled when active, hollow when inact
 - **Status line** showing time remaining (updates every 500ms)
 - **Duration presets**: configurable via `menu_durations` (defaults: 15m / 30m / 1h / 2h / 4h / Indefinite)
 - **Keep Status Active** toggle (jiggle mode)
+- **Claude Mode** toggle
 - **Launch at Login** toggle
 - **Update available** banner when a newer release is detected
 - **Stop / Resume** toggle
@@ -121,6 +126,24 @@ check_for_updates = true
 # "Indefinite" is always appended as the last item regardless of this list.
 menu_durations = ["20m", "45m", "90m", "3h", "8h"]
 ```
+
+---
+
+## Claude mode (`--claude`)
+
+Use it to leave your Mac working while you drive Claude Code from another device with Remote Control.
+
+```bash
+caffeine --claude
+```
+
+- The system does not idle sleep, so Claude Code and its connection stay up.
+- The display can turn off and the screen can lock. Running processes are not affected.
+- Keep Status Active is off, because its synthetic input can keep the screen on. `--claude` cannot be combined with `-k`, and it overrides `prevent_display` and `keep_status_active` from the config file.
+
+Keep the lid open: macOS sleeps a closed laptop regardless of this mode. Stay on power for long sessions; `battery_threshold` still applies.
+
+You can also switch it from the menu bar. For Raycast, use `caffeine --claude` as the command in a second script.
 
 ---
 
@@ -178,7 +201,7 @@ When running, `caffeine` writes its state to:
 ~/Library/Application Support/caffeine/status
 ```
 
-This is what `caffeine status` reads. The file contains the PID, expiry timestamp (or 0 for indefinite), display sleep prevention flag, and jiggle flag. If the process is killed without a clean exit, the file may persist. Subsequent calls to `status` or `stop` detect the stale PID and clean it up automatically.
+This is what `caffeine status` reads. The file contains the PID, expiry timestamp (or 0 for indefinite), display sleep prevention flag, jiggle flag, and Claude mode flag. A second file, `lock`, in the same folder keeps caffeine to a single instance. If the process is killed without a clean exit, the status file may persist. Subsequent calls to `status` or `stop` detect the stale PID and clean it up automatically.
 
 ---
 
