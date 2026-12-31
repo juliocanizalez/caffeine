@@ -38,6 +38,13 @@ pub trait BatteryMonitor: Send {
     fn is_on_ac(&self) -> bool;
 }
 
+/// Port: keep a single running instance.
+pub trait InstanceLock {
+    fn take_over(&self) -> Result<Box<dyn InstanceGuard>, String>;
+}
+
+pub trait InstanceGuard {}
+
 /// Port: manage the launchd login item.
 pub trait LoginItemManager: Send + Sync {
     fn is_enabled(&self) -> bool;

@@ -12,10 +12,11 @@ use tao::{
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 use caffeine::application::CaffeineService;
-use caffeine::domain::ports::{ConfigRepository, LoginItemManager, StatusRepository};
+use caffeine::domain::ports::{ConfigRepository, InstanceLock, LoginItemManager, StatusRepository};
 use caffeine::infrastructure::{
     battery::IokitBatteryMonitor,
     config::FileConfigRepository,
+    instance::FileInstanceLock,
     ipc::FileStatusRepository,
     jiggle::{CoreGraphicsIdleDetector, CoreGraphicsJiggler},
     login_item::LaunchdLoginItemManager,
@@ -246,16 +247,15 @@ fn main() {
     };
     let jiggle_enabled = args.keep_status_active || cfg.keep_status_active;
 
-    // ── Detach from terminal when run interactively ───────────────────────────
+    // ── Detach from the launching terminal or script ──────────────────────────
 
     {
         use std::os::unix::process::CommandExt;
         use std::process::Stdio;
 
-        let in_tty = unsafe { libc::isatty(libc::STDOUT_FILENO) != 0 };
         let already_daemon = std::env::var("CAFFEINE_DAEMON").is_ok();
 
-        if in_tty && !already_daemon {
+        if !already_daemon {
             let exe = std::env::current_exe().expect("cannot resolve executable path");
             let child = std::process::Command::new(&exe)
                 .args(std::env::args_os().skip(1))
@@ -272,6 +272,11 @@ fn main() {
             return;
         }
     }
+
+    let _instance = FileInstanceLock::default().take_over().unwrap_or_else(|e| {
+        eprintln!("caffeine: {e}");
+        std::process::exit(1);
+    });
 
     // ── Spawn update checker in background ───────────────────────────────────
 
