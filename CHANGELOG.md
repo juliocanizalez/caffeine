@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 <!-- next-release -->
 
+## [v0.5.0] - 2026-12-31
+
+- feat(cli): add claude mode to stay awake for remote control with the display off
+- fix(cli): replace the running instance instead of starting a second one
+- docs: add social image
+- docs(readme): document menu_durations config option
+- ci(changelog): fix prev-tag lookup and push race condition
+- feat(config): add customizable menu duration presets
+- docs: update contact email for reporting vulnerabilities
+
+
+---
+
+
 ## [v0.4.0] - 2026-06-22
 
 - feat(config): add customizable menu duration presets
