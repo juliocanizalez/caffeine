@@ -26,11 +26,12 @@ impl StatusRepository for FileStatusRepository {
             let _ = fs::create_dir_all(parent);
         }
         let content = format!(
-            "{}\n{}\n{}\n{}\n",
+            "{}\n{}\n{}\n{}\n{}\n",
             info.pid,
             info.expiry.unwrap_or(0),
             info.prevent_display,
             info.jiggle,
+            info.claude_mode,
         );
         let _ = fs::write(&path, content);
     }
@@ -42,6 +43,7 @@ impl StatusRepository for FileStatusRepository {
         let expiry_raw: u64 = lines.next()?.parse().ok()?;
         let prevent_display: bool = lines.next()?.parse().ok()?;
         let jiggle: bool = lines.next().and_then(|l| l.parse().ok()).unwrap_or(false);
+        let claude_mode: bool = lines.next().and_then(|l| l.parse().ok()).unwrap_or(false);
         Some(SessionInfo {
             pid,
             expiry: if expiry_raw == 0 {
@@ -51,6 +53,7 @@ impl StatusRepository for FileStatusRepository {
             },
             prevent_display,
             jiggle,
+            claude_mode,
         })
     }
 

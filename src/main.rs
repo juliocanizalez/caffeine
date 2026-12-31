@@ -47,6 +47,10 @@ struct Args {
     /// Keep Teams/Slack status active by simulating periodic mouse activity
     #[arg(short = 'k', long)]
     keep_status_active: bool,
+
+    /// Claude mode: keep the Mac awake for remote control while the display can sleep
+    #[arg(long, conflicts_with = "keep_status_active")]
+    claude: bool,
 }
 
 #[derive(Subcommand)]
@@ -98,6 +102,7 @@ fn cmd_status(repo: &FileStatusRepository, json: bool) {
                     "remaining_secs": remaining_secs,
                     "prevent_display": s.prevent_display,
                     "jiggle": s.jiggle,
+                    "claude_mode": s.claude_mode,
                 });
                 println!("{}", serde_json::to_string_pretty(&obj).unwrap());
                 return;
@@ -112,6 +117,9 @@ fn cmd_status(repo: &FileStatusRepository, json: bool) {
                 None => {
                     println!("● Active — indefinite");
                     println!("  {} sleep prevented", mode);
+                    if s.claude_mode {
+                        println!("  Claude mode: enabled");
+                    }
                     if s.jiggle {
                         println!("  Keep Status Active: enabled");
                     }
@@ -124,6 +132,9 @@ fn cmd_status(repo: &FileStatusRepository, json: bool) {
                         caffeine::duration::fmt(remaining)
                     );
                     println!("  {} sleep prevented", mode);
+                    if s.claude_mode {
+                        println!("  Claude mode: enabled");
+                    }
                     if s.jiggle {
                         println!("  Keep Status Active: enabled");
                     }
@@ -175,6 +186,7 @@ struct MenuItems {
     presets: Vec<(MenuItem, Option<u64>)>,
     inf: MenuItem,
     keep_status: CheckMenuItem,
+    claude_mode: CheckMenuItem,
     launch_at_login: CheckMenuItem,
     toggle: MenuItem,
     quit: MenuItem,
@@ -196,6 +208,7 @@ impl MenuItems {
         menu.append(&self.inf).unwrap();
         menu.append(&PredefinedMenuItem::separator()).unwrap();
         menu.append(&self.keep_status).unwrap();
+        menu.append(&self.claude_mode).unwrap();
         menu.append(&PredefinedMenuItem::separator()).unwrap();
         menu.append(&self.launch_at_login).unwrap();
         menu.append(&PredefinedMenuItem::separator()).unwrap();
@@ -322,7 +335,8 @@ fn main() {
         update: MenuItem::new("", true, None), // text set when update found
         presets,
         inf: MenuItem::new("Indefinite", true, None),
-        keep_status: CheckMenuItem::new("Keep Status Active", true, jiggle_enabled, None),
+        keep_status: CheckMenuItem::new("Keep Status Active", !args.claude, jiggle_enabled, None),
+        claude_mode: CheckMenuItem::new("Claude Mode", true, args.claude, None),
         launch_at_login: CheckMenuItem::new("Launch at Login", true, login_mgr.is_enabled(), None),
         toggle: MenuItem::new("Stop", true, None),
         quit: MenuItem::new("Quit caffeine", true, None),
@@ -342,6 +356,7 @@ fn main() {
         cfg.battery_threshold,
         std::process::id(),
     );
+    service.set_claude_mode(args.claude);
     service.activate(initial_dur);
     service.sync_status();
 
@@ -451,6 +466,14 @@ fn main() {
             if id == items.keep_status.id() {
                 service.set_jiggle_enabled(!service.jiggle_enabled);
                 items.keep_status.set_checked(service.jiggle_enabled);
+                service.sync_status();
+                continue;
+            }
+
+            if id == items.claude_mode.id() {
+                service.set_claude_mode(!service.claude_mode());
+                items.claude_mode.set_checked(service.claude_mode());
+                items.keep_status.set_enabled(!service.claude_mode());
                 service.sync_status();
                 continue;
             }

@@ -17,6 +17,7 @@ pub struct CaffeineService {
     expiry: Option<Instant>,
     prevent_display: bool,
     pub jiggle_enabled: bool,
+    claude_mode: bool,
     jiggle_config: JiggleConfig,
     last_jiggle: Option<Instant>,
     battery_threshold: u8,
@@ -48,6 +49,7 @@ impl CaffeineService {
             expiry: None,
             prevent_display,
             jiggle_enabled,
+            claude_mode: false,
             jiggle_config: JiggleConfig::default(),
             last_jiggle: None,
             battery_threshold,
@@ -58,6 +60,34 @@ impl CaffeineService {
 
     pub fn is_active(&self) -> bool {
         self.guard.is_some()
+    }
+
+    pub fn claude_mode(&self) -> bool {
+        self.claude_mode
+    }
+
+    pub fn set_claude_mode(&mut self, enabled: bool) {
+        self.claude_mode = enabled;
+        self.last_jiggle = None;
+        if self.is_active() {
+            self.acquire();
+        }
+    }
+
+    fn keeps_display_awake(&self) -> bool {
+        self.prevent_display && !self.claude_mode
+    }
+
+    fn jiggles(&self) -> bool {
+        self.jiggle_enabled && !self.claude_mode
+    }
+
+    fn acquire(&mut self) {
+        self.guard = self
+            .power
+            .acquire(self.keeps_display_awake())
+            .map_err(|e| eprintln!("caffeine: {e}"))
+            .ok();
     }
 
     pub fn remaining(&self) -> Option<Duration> {
@@ -71,23 +101,24 @@ impl CaffeineService {
         if !self.is_active() {
             return "Inactive".into();
         }
+        let label = if self.claude_mode {
+            "Claude mode"
+        } else {
+            "Active"
+        };
         match self.expiry {
-            None => "Active · indefinite".into(),
+            None => format!("{label} · indefinite"),
             Some(e) => {
                 let rem = e
                     .checked_duration_since(Instant::now())
                     .unwrap_or(Duration::ZERO);
-                format!("Active · {} remaining", duration::fmt(rem))
+                format!("{label} · {} remaining", duration::fmt(rem))
             }
         }
     }
 
     pub fn activate(&mut self, dur: Option<Duration>) {
-        self.guard = self
-            .power
-            .acquire(self.prevent_display)
-            .map_err(|e| eprintln!("caffeine: {e}"))
-            .ok();
+        self.acquire();
         self.expiry = dur.map(|d| Instant::now() + d);
     }
 
@@ -134,7 +165,7 @@ impl CaffeineService {
 
     /// Run jiggle logic if conditions are met (idle long enough, interval elapsed).
     pub fn maybe_jiggle(&mut self) {
-        if !self.jiggle_enabled || !self.is_active() {
+        if !self.jiggles() || !self.is_active() {
             return;
         }
         let idle = self.idle.idle_seconds();
@@ -162,8 +193,9 @@ impl CaffeineService {
         self.repo.write(&SessionInfo {
             pid: self.pid,
             expiry,
-            prevent_display: self.prevent_display,
-            jiggle: self.jiggle_enabled,
+            prevent_display: self.keeps_display_awake(),
+            jiggle: self.jiggles(),
+            claude_mode: self.claude_mode,
         });
     }
 

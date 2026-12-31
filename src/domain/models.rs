@@ -7,6 +7,7 @@ pub struct SessionInfo {
     pub expiry: Option<u64>,
     pub prevent_display: bool,
     pub jiggle: bool,
+    pub claude_mode: bool,
 }
 
 /// Jiggle behaviour parameters.
